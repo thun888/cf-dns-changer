@@ -3,7 +3,7 @@
 interface Env {
 	ALLOWED_DOMAINS: "cf-cn.infra.757678.xyz";
 	CREATE_IF_MISSING: "false";
-	ZONE_NAME: "757678.xyz";
+	ZONE_ID: "53cec5e38d78240986c18a4bb53cf24e";
 	AUTH_TOKEN: string;
 	CF_API_TOKEN: string;
 }

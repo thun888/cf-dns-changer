@@ -12,7 +12,7 @@
 | `AUTH_TOKEN` | secret（`wrangler secret put AUTH_TOKEN`），客户端调用本 API 的认证 token，与 Cloudflare 无关 |
 | `CF_API_TOKEN` | secret，Cloudflare API token（仅需该 zone 的 DNS Edit 权限），只保存在云端 |
 | `CREATE_IF_MISSING` | `"true"` / `"false"`。目标记录不存在时是否自动创建；默认 `false`（返回 400） |
-| `ZONE_NAME` | Cloudflare zone 域名（如 `example.com`），所有操作固定在此 zone 内，不再自动探测 |
+| `ZONE_ID` | Cloudflare zone ID（32 位十六进制串）。dns_records 端点只接受 id 不接受域名，故直接配置 id |
 
 ## API 设计
 
@@ -54,7 +54,7 @@
 
 ## Cloudflare API 交互流程
 
-1. zone 固定为环境变量 `ZONE_NAME`。
+1. zone 固定为环境变量 `ZONE_ID`。
 2. `GET /zones/{zone}/dns_records?name=...&type=...` 查询现有记录（同名同类型可能多条）。
 3. 存在：逐条 PATCH 更新为新值（保留原 TTL/proxy，除非请求指定）；不存在：按 `CREATE_IF_MISSING` 决定创建或返回 400。
 
@@ -63,6 +63,6 @@
 1. 初始化 wrangler.jsonc（name、compatibility_date、vars），运行 `npx wrangler types` 生成 Env 类型。
 2. 实现认证与路由（POST /dns，其余路径 404/405）。
 3. 实现域名范围匹配函数 + type/value/ttl/proxied 校验，纯函数便于测试。
-4. 实现 DNS records 查询/创建/更新逻辑（zone 取自 ZONE_NAME）。
+4. 实现 DNS records 查询/创建/更新逻辑（zone 取自 ZONE_ID）。
 5. vitest-pool-workers 编写单测：域名匹配、请求校验、错误分支；Cloudflare API 调用用 fetch mock。
 6. `wrangler deploy`，用 curl 验证真实环境。

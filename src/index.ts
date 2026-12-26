@@ -123,7 +123,7 @@ export default {
 		}
 
 		try {
-			const zone = env.ZONE_NAME;
+			const zone = env.ZONE_ID;
 
 			const listRes = await cfFetch<DnsRecord[]>(
 				env,

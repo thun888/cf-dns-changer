@@ -6,7 +6,7 @@ const ENV = {
 	ALLOWED_DOMAINS: "*.example.com,app.example.org",
 	AUTH_TOKEN: "client-token",
 	CREATE_IF_MISSING: "false",
-	ZONE_NAME: "example.com",
+	ZONE_ID: "zone123",
 	CF_API_TOKEN: "cf-api-token",
 } as unknown as Env;
 
@@ -111,7 +111,10 @@ describe("POST /dns", () => {
 	});
 
 	it("accepts the token from the JSON body field", async () => {
-		vi.stubGlobal("fetch", vi.fn(async () => cfOk([])));
+		vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+			
+			return cfOk([]);
+		}));
 
 		const res = await handler.fetch(
 			post({ token: "client-token", name: "a.example.com", type: "A", value: "203.0.113.7" }),
@@ -141,7 +144,8 @@ describe("POST /dns", () => {
 		vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
 			const url = String(input);
 			calls.push(`${init?.method ?? "GET"} ${url}`);
-			expect(url).toContain("/zones/example.com/");
+			
+			expect(url).toContain("/zones/zone123/");
 			if (init?.method === "PATCH") {
 				return cfOk({ id: "rec1", name: "a.example.com", type: "A", content: JSON.parse(String(init.body)).content, ttl: 300 });
 			}
@@ -160,9 +164,10 @@ describe("POST /dns", () => {
 	});
 
 	it("creates a record when CREATE_IF_MISSING is true", async () => {
-		vi.stubGlobal("fetch", vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
-			const url = String(_input);
-			expect(url).toContain("/zones/example.com/");
+		vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+			const url = String(input);
+			
+			expect(url).toContain("/zones/zone123/");
 			if (init?.method === "POST") return cfOk({ id: "rec2", ...JSON.parse(String(init.body)) });
 			return cfOk([]);
 		}));
@@ -185,6 +190,7 @@ describe("POST /dns", () => {
 				{ status: 404 },
 			);
 		}));
+
 
 		const res = await handler.fetch(post({ name: "a.example.com", type: "A", value: "203.0.113.7" }, "client-token"), ENV, {} as ExecutionContext);
 		expect(res.status).toBe(502);
