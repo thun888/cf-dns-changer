@@ -1,0 +1,13 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "cf-dns-changer",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-03-10",
+	"observability": {
+		"enabled": true,
+	},
+	"vars": {
+		"ALLOWED_DOMAINS": "*.example.com,app.example.org",
+		"CREATE_IF_MISSING": "false",
+	},
+}
