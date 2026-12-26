@@ -76,21 +76,6 @@ async function cfFetch<T>(env: Env, path: string, init?: RequestInit): Promise<C
 	return body;
 }
 
-interface Zone {
-	id: string;
-	name: string;
-}
-
-async function findZone(env: Env, name: string): Promise<Zone | null> {
-	const labels = name.split(".");
-	for (let i = 0; i < labels.length - 1; i++) {
-		const candidate = labels.slice(i).join(".");
-		const res = await cfFetch<Zone[]>(env, `/zones?name=${candidate}&status=active&per_page=1`);
-		if (res.result.length > 0) return res.result[0];
-	}
-	return null;
-}
-
 interface DnsRecord {
 	id: string;
 	name: string;
@@ -138,12 +123,11 @@ export default {
 		}
 
 		try {
-			const zone = await findZone(env, name);
-			if (!zone) return json({ ok: false, error: `no zone found for ${name}` }, 502);
+			const zone = env.ZONE_NAME;
 
 			const listRes = await cfFetch<DnsRecord[]>(
 				env,
-				`/zones/${zone.id}/dns_records?name=${name}&type=${type}`,
+				`/zones/${zone}/dns_records?name=${name}&type=${type}`,
 			);
 			const existing = listRes.result;
 
@@ -152,13 +136,13 @@ export default {
 				if (ttl !== undefined && ttl !== null) patch.ttl = ttl;
 				if (proxied !== undefined) patch.proxied = proxied;
 				for (const record of existing) {
-					await cfFetch<DnsRecord>(env, `/zones/${zone.id}/dns_records/${record.id}`, {
+					await cfFetch<DnsRecord>(env, `/zones/${zone}/dns_records/${record.id}`, {
 						method: "PATCH",
 						body: JSON.stringify(patch),
 					});
 				}
 			} else if ((env.CREATE_IF_MISSING as string) === "true") {
-				await cfFetch<DnsRecord>(env, `/zones/${zone.id}/dns_records`, {
+				await cfFetch<DnsRecord>(env, `/zones/${zone}/dns_records`, {
 					method: "POST",
 					body: JSON.stringify({
 						name,
@@ -172,7 +156,7 @@ export default {
 				return json({ ok: false, error: "record not found" }, 400);
 			}
 
-			const finalRes = await cfFetch<DnsRecord[]>(env, `/zones/${zone.id}/dns_records?name=${name}&type=${type}`);
+			const finalRes = await cfFetch<DnsRecord[]>(env, `/zones/${zone}/dns_records?name=${name}&type=${type}`);
 			return json({ ok: true, record: finalRes.result[0] ?? null });
 		} catch (err) {
 			return json({ ok: false, error: err instanceof Error ? err.message : String(err) }, 502);

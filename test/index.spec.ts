@@ -6,6 +6,7 @@ const ENV = {
 	ALLOWED_DOMAINS: "*.example.com,app.example.org",
 	AUTH_TOKEN: "client-token",
 	CREATE_IF_MISSING: "false",
+	ZONE_NAME: "example.com",
 	CF_API_TOKEN: "cf-api-token",
 } as unknown as Env;
 
@@ -110,11 +111,7 @@ describe("POST /dns", () => {
 	});
 
 	it("accepts the token from the JSON body field", async () => {
-		vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
-			const url = String(input);
-			if (url.includes("/zones?name=")) return cfOk([{ id: "zone1", name: "example.com" }]);
-			return cfOk([]);
-		}));
+		vi.stubGlobal("fetch", vi.fn(async () => cfOk([])));
 
 		const res = await handler.fetch(
 			post({ token: "client-token", name: "a.example.com", type: "A", value: "203.0.113.7" }),
@@ -144,7 +141,7 @@ describe("POST /dns", () => {
 		vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
 			const url = String(input);
 			calls.push(`${init?.method ?? "GET"} ${url}`);
-			if (/\/zones\?name=/.test(url)) return cfOk([{ id: "zone1", name: "example.com" }]);
+			expect(url).toContain("/zones/example.com/");
 			if (init?.method === "PATCH") {
 				return cfOk({ id: "rec1", name: "a.example.com", type: "A", content: JSON.parse(String(init.body)).content, ttl: 300 });
 			}
@@ -163,9 +160,9 @@ describe("POST /dns", () => {
 	});
 
 	it("creates a record when CREATE_IF_MISSING is true", async () => {
-		vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-			const url = String(input);
-			if (/\/zones\?name=/.test(url)) return cfOk([{ id: "zone1", name: "example.com" }]);
+		vi.stubGlobal("fetch", vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+			const url = String(_input);
+			expect(url).toContain("/zones/example.com/");
 			if (init?.method === "POST") return cfOk({ id: "rec2", ...JSON.parse(String(init.body)) });
 			return cfOk([]);
 		}));
@@ -182,9 +179,11 @@ describe("POST /dns", () => {
 	});
 
 	it("returns 502 when the upstream API fails", async () => {
-		vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
-			if (/\/zones\?name=/.test(String(input))) return cfOk([]);
-			return Response.json({ success: false, errors: [{ message: "no such zone" }], result: null }, { status: 404 });
+		vi.stubGlobal("fetch", vi.fn(async () => {
+			return Response.json(
+				{ success: false, errors: [{ message: "no such zone" }], result: null },
+				{ status: 404 },
+			);
 		}));
 
 		const res = await handler.fetch(post({ name: "a.example.com", type: "A", value: "203.0.113.7" }, "client-token"), ENV, {} as ExecutionContext);
