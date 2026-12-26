@@ -9,14 +9,15 @@
 | 变量 | 说明 |
 |------|------|
 | `ALLOWED_DOMAINS` | 允许的域名列表，逗号分隔。每项可以是泛域名（如 `*.example.com`）或精确域名（如 `app.example.com`）。匹配规则见下文 |
-| `CF_API_TOKEN` | secret，account-scoped Cloudflare API token（需 DNS:Edit + Zone:Read 权限），用于自动探测 zone 和读写记录 |
+| `AUTH_TOKEN` | secret（`wrangler secret put AUTH_TOKEN`），客户端调用本 API 的认证 token，与 Cloudflare 无关 |
+| `CF_API_TOKEN` | secret，account-scoped Cloudflare API token（需 DNS Write + Zone Read 权限），仅用于自动探测 zone 和读写记录，只保存在云端 |
 | `CREATE_IF_MISSING` | `"true"` / `"false"`。目标记录不存在时是否自动创建；默认 `false`（返回 400） |
 
 ## API 设计
 
 ### POST /dns
 
-认证：请求头 `Authorization: Bearer <token>`，或 JSON body 中的 `token` 字段。与 `CF_API_TOKEN` 比对，不匹配或缺失返回 401。只支持单个 token。
+认证：请求头 `Authorization: Bearer <token>`，或 JSON body 中的 `token` 字段。与 `AUTH_TOKEN` 比对（不是 CF API 的 token），不匹配或缺失返回 401。只支持单个 token。
 
 请求体（JSON）：
 

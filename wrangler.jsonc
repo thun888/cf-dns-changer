@@ -7,7 +7,7 @@
 		"enabled": true,
 	},
 	"vars": {
-		"ALLOWED_DOMAINS": "*.example.com,app.example.org",
+		"ALLOWED_DOMAINS": "cf-cn.infra.757678.xyz",
 		"CREATE_IF_MISSING": "false",
 	},
 }

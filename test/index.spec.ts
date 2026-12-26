@@ -4,8 +4,9 @@ import handler, { isDomainAllowed, isValidName, isValidValue, isValidTtl } from 
 
 const ENV = {
 	ALLOWED_DOMAINS: "*.example.com,app.example.org",
+	AUTH_TOKEN: "client-token",
 	CREATE_IF_MISSING: "false",
-	CF_API_TOKEN: "test-token",
+	CF_API_TOKEN: "cf-api-token",
 } as unknown as Env;
 
 function post(body: Record<string, unknown>, token?: string): Request {
@@ -103,6 +104,9 @@ describe("POST /dns", () => {
 
 		const badRes = await handler.fetch(post({ name: "a.example.com", type: "A", value: "203.0.113.7" }, "wrong"), ENV, {} as ExecutionContext);
 		expect(badRes.status).toBe(401);
+
+		const cfTokenAsClient = await handler.fetch(post({ name: "a.example.com", type: "A", value: "203.0.113.7" }, "cf-api-token"), ENV, {} as ExecutionContext);
+		expect(cfTokenAsClient.status).toBe(401);
 	});
 
 	it("accepts the token from the JSON body field", async () => {
@@ -113,7 +117,7 @@ describe("POST /dns", () => {
 		}));
 
 		const res = await handler.fetch(
-			post({ token: "test-token", name: "a.example.com", type: "A", value: "203.0.113.7" }),
+			post({ token: "client-token", name: "a.example.com", type: "A", value: "203.0.113.7" }),
 			ENV,
 			{} as ExecutionContext,
 		);
@@ -126,10 +130,10 @@ describe("POST /dns", () => {
 		const fetchMock = vi.fn();
 		vi.stubGlobal("fetch", fetchMock);
 
-		const domainRes = await handler.fetch(post({ name: "a.other.com", type: "A", value: "203.0.113.7" }, "test-token"), ENV, {} as ExecutionContext);
+		const domainRes = await handler.fetch(post({ name: "a.other.com", type: "A", value: "203.0.113.7" }, "client-token"), ENV, {} as ExecutionContext);
 		expect(domainRes.status).toBe(400);
 
-		const typeRes = await handler.fetch(post({ name: "a.example.com", type: "MX", value: "mail" }, "test-token"), ENV, {} as ExecutionContext);
+		const typeRes = await handler.fetch(post({ name: "a.example.com", type: "MX", value: "mail" }, "client-token"), ENV, {} as ExecutionContext);
 		expect(typeRes.status).toBe(400);
 
 		expect(fetchMock).not.toHaveBeenCalled();
@@ -148,7 +152,7 @@ describe("POST /dns", () => {
 		}));
 
 		const res = await handler.fetch(
-			post({ name: "a.example.com", type: "A", value: "203.0.113.7" }, "test-token"),
+			post({ name: "a.example.com", type: "A", value: "203.0.113.7" }, "client-token"),
 			ENV,
 			{} as ExecutionContext,
 		);
@@ -168,7 +172,7 @@ describe("POST /dns", () => {
 
 		const env = { ...ENV, CREATE_IF_MISSING: "true" } as unknown as Env;
 		const res = await handler.fetch(
-			post({ name: "a.example.com", type: "A", value: "203.0.113.7", ttl: 600 }, "test-token"),
+			post({ name: "a.example.com", type: "A", value: "203.0.113.7", ttl: 600 }, "client-token"),
 			env,
 			{} as ExecutionContext,
 		);
@@ -183,7 +187,7 @@ describe("POST /dns", () => {
 			return Response.json({ success: false, errors: [{ message: "no such zone" }], result: null }, { status: 404 });
 		}));
 
-		const res = await handler.fetch(post({ name: "a.example.com", type: "A", value: "203.0.113.7" }, "test-token"), ENV, {} as ExecutionContext);
+		const res = await handler.fetch(post({ name: "a.example.com", type: "A", value: "203.0.113.7" }, "client-token"), ENV, {} as ExecutionContext);
 		expect(res.status).toBe(502);
 	});
 });

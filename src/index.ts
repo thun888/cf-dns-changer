@@ -117,7 +117,7 @@ export default {
 		const authHeader = request.headers.get("Authorization") ?? "";
 		const bearerToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null;
 		const token = typeof body.token === "string" && body.token.length > 0 ? body.token : bearerToken;
-		if (!token || token !== env.CF_API_TOKEN) {
+		if (!token || token !== env.AUTH_TOKEN) {
 			return json({ ok: false, error: "unauthorized" }, 401);
 		}
 
